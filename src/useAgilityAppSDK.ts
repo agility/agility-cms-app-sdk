@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Subject } from 'rxjs';
-import { IAppInstallContext, IInstance, IContextParam, IField, IContentItem, IContentModel, IPageItem, IEmbedContext, IReportContext, ISectionContext, IStackItemContext, IUser } from './types';
+import { IAppInstallContext, IInstance, IContextParam, IField, IContentItem, IContentModel, IPageItem, IEmbedContext, IReportContext, ISectionContext, IStackItemContext, IUser, IAppTheme } from './types';
 import { getOperationID } from './lib/getOperationID';
 import { addOperation } from './lib/operationAccess';
 import { operationDispatcher } from './lib/operationDispatcher';
@@ -8,6 +8,7 @@ import { invokeAppMethod } from './lib/invokeAppMethod';
 import { getAppID } from './lib/getAppID';
 import { readContextUpdate } from "./lib/contextUpdate"
 import { addFieldListener } from './methods/contentItem';
+import { applyAgilityTheme, readTheme, SDK_CAPABILITIES, SDK_VERSION } from "./lib/theme"
 
 
 export interface AgilityAddSKReturn {
@@ -150,14 +151,37 @@ export interface AgilityAddSKReturn {
 	 * @memberof AgilityAddSKReturn
 	 */
 	user: IUser | null
+
+	/**
+	 * The Manager App's colours and light / dark mode, kept up to date while the app is open.  `null` on a
+	 * Manager App that doesn't send it.  Applied to the page for you unless `applyTheme: false`.  New in 2.6.0.
+	 *
+	 * @type {(IAppTheme | null)}
+	 * @memberof AgilityAddSKReturn
+	 */
+	theme: IAppTheme | null
 }
+
+/** Options for `useAgilityAppSDK`.  New in 2.6.0. */
+export interface IAgilityAppSDKOptions {
+	/**
+	 * Apply the Manager App's theme to this page (`data-mode`, `data-primary`, `data-theme` and `color-scheme`
+	 * on `<html>`), so Plenum 2.8+ follows light and dark mode.  Default `true`.  Set `false` to apply `theme`
+	 * yourself.
+	 */
+	applyTheme?: boolean
+}
+
+/** What `initialize` tells the host about this SDK.  New in 2.6.0; older SDKs send no `arg`. */
+export const initializeArg = () => ({ sdkVersion: SDK_VERSION, capabilities: [...SDK_CAPABILITIES] })
 
 /**
  * The main hook for using the Agility App SDK.
  *
  * @returns {AgilityAddSKReturn}
  */
-export const useAgilityAppSDK = (): AgilityAddSKReturn => {
+export const useAgilityAppSDK = (options: IAgilityAppSDKOptions = {}): AgilityAddSKReturn => {
+	const applyTheme = options.applyTheme !== false
 
 	const [initializing, setInitializing] = useState(true)
 	const [appInstallContext, setAppInstallContext] = useState<IAppInstallContext | null>(null)
@@ -176,6 +200,12 @@ export const useAgilityAppSDK = (): AgilityAddSKReturn => {
 	const [item, setItem] = useState<IStackItemContext | null>(null)
 	const [parent, setParent] = useState<IStackItemContext | null>(null)
 	const [user, setUser] = useState<IUser | null>(null)
+	const [theme, setTheme] = useState<IAppTheme | null>(null)
+
+	// follow the host's light / dark mode and colours
+	useEffect(() => {
+		if (applyTheme) applyAgilityTheme(theme)
+	}, [theme, applyTheme])
 
 	useEffect(() => {
 		const appID = getAppID()
@@ -203,6 +233,7 @@ export const useAgilityAppSDK = (): AgilityAddSKReturn => {
 				setItem(context.item || null)
 				setParent(context.parent || null)
 				setUser(context.user || null)
+				setTheme(readTheme(context.theme))
 
 				if (context.field) {
 					//if we are on a custom field, add a listener for the field value
@@ -235,14 +266,17 @@ export const useAgilityAppSDK = (): AgilityAddSKReturn => {
 			if (!update) return
 			if ("item" in update) setItem(update.item ?? null)
 			if ("parent" in update) setParent(update.parent ?? null)
+			if ("theme" in update) setTheme(update.theme ?? null)
 		}
 		window.addEventListener("message", onContextUpdated, false);
 
 		//send the init method call to the parent window
-		invokeAppMethod<{ updateContextID: string }>({
+		invokeAppMethod({
 			appID,
 			operationID,
-			operationType: "initialize"
+			operationType: "initialize",
+			// 2.6.0: tells the host this app follows its theme, so it can send dark mode instead of framing it
+			arg: initializeArg()
 		})
 
 		return () => {
@@ -268,6 +302,7 @@ export const useAgilityAppSDK = (): AgilityAddSKReturn => {
 		report,
 		item,
 		parent,
-		user
+		user,
+		theme
 	}
 }
