@@ -6,6 +6,20 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
+## 2.6.0-beta.0
+
+**The Manager App's theme, for dark mode** (PROD-3553, PROD-3556). Additive only.
+
+- **`theme` on every surface**, `{ colours: "2026" | "classic", primary: "blue" | "purple", mode: "light" | "dark" }`
+  (`IAppTheme`), on a Manager App that sends it. `useAgilityAppSDK()` returns it, and keeps it current: the host
+  posts a new `theme` in `contextUpdated` when the user switches light / dark.
+- **Applied for you.** The hook sets `data-mode`, `data-primary`, `data-theme` and `color-scheme` on the app's
+  `<html>`, so an app on Plenum 2.8+ follows dark mode with no code. Opt out with
+  `useAgilityAppSDK({ applyTheme: false })` and use `theme` yourself; `applyAgilityTheme(theme)` is exported for
+  that.
+- **`initialize` now says what the app supports**: `arg: { sdkVersion, capabilities: ["theme"] }`. The Manager
+  App only puts an app in dark mode when it says it can follow the theme; older apps stay light, in a light card.
+
 ## 2.5.0
 
 Stable release, on the `latest` dist-tag. The same code as 2.5.0-beta.3; only the version
