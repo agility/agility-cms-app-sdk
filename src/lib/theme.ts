@@ -1,7 +1,7 @@
 import { IAppTheme } from "../types/IAppTheme"
 
 /** This package's version, sent to the host in `initialize` so it knows what the app can do. */
-export const SDK_VERSION = "2.6.0-beta.1"
+export const SDK_VERSION = "2.6.0"
 
 /** What this version of the SDK can do, sent in `initialize`. `theme`: it applies the host's theme (2.6.0). */
 export const SDK_CAPABILITIES = ["theme"] as const

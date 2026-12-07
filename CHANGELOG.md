@@ -6,6 +6,12 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
+## 2.6.0
+
+Stable release, on the `latest` dist-tag. The same code as 2.6.0-beta.1; only the version changes. It collects
+the two 2.6.0 betas below: the Manager App's theme for dark mode (`theme`, applied for you, `applyTheme: false`
+to opt out, `capabilities: ["theme"]` in `initialize`).
+
 ## 2.6.0-beta.1
 
 Fixes to 2.6.0-beta.0, found in review. Upgrade from beta.0.
