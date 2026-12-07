@@ -7,6 +7,7 @@ import { IInstance } from "./IInstance"
 import { IPageItem } from "./IPageItem"
 import { IReportContext, ISectionContext, IStackItemContext } from "./IAppSurfaceContext"
 import { IUser } from "./IUser"
+import { IAppTheme } from "./IAppTheme"
 
 export interface IContextParam {
 	app: IAppInstallContext
@@ -29,4 +30,6 @@ export interface IContextParam {
 	report?: IReportContext
 	/** The signed-in user.  Every surface, on a Manager App that sends it.  For the UI only.  New in 2.5.0. */
 	user?: IUser
+	/** The Manager App's colours and light / dark mode.  Every surface, on a Manager App that sends it.  New in 2.6.0. */
+	theme?: IAppTheme
 }

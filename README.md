@@ -162,6 +162,24 @@ URL, then install it on an instance. See
 [Creating Apps for Agility](https://agilitycms.com/docs/apps/creating-apps-for-agility) for
 the registration walkthrough.
 
+## Light and dark mode
+
+From 2.6.0 the Manager App tells your app its look: `theme` from `useAgilityAppSDK()` is
+`{ colours, primary, mode }`, and it updates while the app is open when the user switches between light and dark.
+
+The hook applies it to your page for you (`data-mode="dark"`, `data-primary`, `data-theme` and `color-scheme` on
+`<html>`), so an app built with **Plenum 2.8+** follows dark mode with no code. Two things to check in your app:
+
+- **Let the host's surface show through.** Don't give `html` or `body` a fixed white background. Plenum sets the
+  page colour for each mode.
+- **Colours you set by hand** (a hex value, an inline style) don't change. Use Plenum's colour classes, or the
+  `dark:` variant for a dark-mode value.
+
+To handle it yourself, call `useAgilityAppSDK({ applyTheme: false })` and use `theme`, or `applyAgilityTheme(theme)`.
+Until the Manager App sends a theme (an older Manager App, or the app opened outside Agility), the hook leaves those
+attributes alone, so an app's own `data-theme` or dark mode keeps working. The attributes stay when the hook
+unmounts. An app on an older SDK stays light: in dark mode the Manager App shows it in a light card.
+
 ## Documentation
 
 | Guide | What's in it |
