@@ -43,11 +43,14 @@ describe("readContextUpdate", () => {
 		})
 	})
 
-	it("reads a new theme, and drops a malformed one to null", () => {
+	it("reads a new theme, keeps a partial one, and drops one that isn't a theme to null", () => {
 		const theme = { colours: "2026", primary: "blue", mode: "dark" }
 		expect(readContextUpdate(msg({ appID: "app-1", operationType: "contextUpdated", arg: { theme } }), "app-1", parent)).toEqual({ theme })
 		expect(
 			readContextUpdate(msg({ appID: "app-1", operationType: "contextUpdated", arg: { theme: { mode: "dark" } } }), "app-1", parent)
+		).toEqual({ theme: { colours: "classic", primary: "purple", mode: "dark" } })
+		expect(
+			readContextUpdate(msg({ appID: "app-1", operationType: "contextUpdated", arg: { theme: "dark" } }), "app-1", parent)
 		).toEqual({ theme: null })
 	})
 })

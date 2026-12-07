@@ -6,6 +6,19 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
+## 2.6.0-beta.1
+
+Fixes to 2.6.0-beta.0, found in review. Upgrade from beta.0.
+
+- **Nothing on the page changes until the Manager App sends a theme.** beta.0 removed `data-mode`, `data-primary`,
+  `data-theme` and `color-scheme` from `<html>` as soon as the hook mounted, on every host. That wiped an app's own
+  `data-theme` (daisyUI, next-themes) on an older Manager App or outside Agility, and flashed the page light whenever
+  another component using the hook mounted. `applyAgilityTheme(null)` is now a no-op.
+- **A value the SDK doesn't know no longer drops the whole theme.** Each field is read on its own, and an unknown one
+  falls back to its default (`mode: "light"`, `primary: "purple"`, `colours: "classic"`), so a later Manager App
+  adding, say, new colours doesn't turn dark-mode apps light.
+- `initializeArg` is no longer exported (it was internal).
+
 ## 2.6.0-beta.0
 
 **The Manager App's theme, for dark mode** (PROD-3553, PROD-3556). Additive only.

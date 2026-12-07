@@ -8,7 +8,7 @@ import { invokeAppMethod } from './lib/invokeAppMethod';
 import { getAppID } from './lib/getAppID';
 import { readContextUpdate } from "./lib/contextUpdate"
 import { addFieldListener } from './methods/contentItem';
-import { applyAgilityTheme, readTheme, SDK_CAPABILITIES, SDK_VERSION } from "./lib/theme"
+import { applyAgilityTheme, initializeArg, readTheme } from "./lib/theme"
 
 
 export interface AgilityAddSKReturn {
@@ -172,9 +172,6 @@ export interface IAgilityAppSDKOptions {
 	applyTheme?: boolean
 }
 
-/** What `initialize` tells the host about this SDK.  New in 2.6.0; older SDKs send no `arg`. */
-export const initializeArg = () => ({ sdkVersion: SDK_VERSION, capabilities: [...SDK_CAPABILITIES] })
-
 /**
  * The main hook for using the Agility App SDK.
  *
@@ -202,9 +199,11 @@ export const useAgilityAppSDK = (options: IAgilityAppSDKOptions = {}): AgilityAd
 	const [user, setUser] = useState<IUser | null>(null)
 	const [theme, setTheme] = useState<IAppTheme | null>(null)
 
-	// follow the host's light / dark mode and colours
+	// follow the host's light / dark mode and colours; nothing is touched until the host sends a theme, so a
+	// second hook mounting (theme still null) can't flash the page light, and an older host changes nothing.
+	// The attributes stay when the hook unmounts: other components on the page may still be using them.
 	useEffect(() => {
-		if (applyTheme) applyAgilityTheme(theme)
+		if (applyTheme && theme) applyAgilityTheme(theme)
 	}, [theme, applyTheme])
 
 	useEffect(() => {

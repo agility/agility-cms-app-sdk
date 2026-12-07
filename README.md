@@ -176,7 +176,9 @@ The hook applies it to your page for you (`data-mode="dark"`, `data-primary`, `d
   `dark:` variant for a dark-mode value.
 
 To handle it yourself, call `useAgilityAppSDK({ applyTheme: false })` and use `theme`, or `applyAgilityTheme(theme)`.
-An app on an older SDK stays light: in dark mode the Manager App shows it in a light card.
+Until the Manager App sends a theme (an older Manager App, or the app opened outside Agility), the hook leaves those
+attributes alone, so an app's own `data-theme` or dark mode keeps working. The attributes stay when the hook
+unmounts. An app on an older SDK stays light: in dark mode the Manager App shows it in a light card.
 
 ## Documentation
 
