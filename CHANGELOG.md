@@ -6,6 +6,27 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
+## 2.7.0-beta.1
+
+Replaces 2.7.0-beta.0. One fix on top of it: when the browser won't name the page that frames the app (it reports the
+parent as `null`), the SDK now treats the parent as not known and offers its messages to each Content Manager
+origin, as it does in Firefox. 2.7.0-beta.0 sent nothing in that case.
+
+**The SDK talks to Content Manager only.**
+
+- Every message is addressed to the origin of the page that frames the app, and only when that origin is Content
+  Manager's (`https://app.agilitycms.com`, or one of Agility's pre-release builds).
+  Framed by any other page, the SDK sends nothing and logs one console warning.
+- Every listener (operation replies, `contextUpdated`, field and selection listeners, the install screen) ignores a
+  message unless it comes from the parent window on one of those origins.
+- New: `setAllowedHostOrigins(origins)` adds origins of your own, for Content Manager running somewhere else (a
+  preview build, a local build on another port). See the README, "Host origins".
+- A page on the app's own origin is still accepted, so an app that embeds itself keeps working.
+
+**Upgrading.** Nothing to change for an app that runs inside `app.agilitycms.com`. A test page of your own that
+frames the app on a different origin, and used to answer its messages, now needs
+`setAllowedHostOrigins(["https://your-test-host"])`.
+
 ## 2.6.0
 
 Stable release, on the `latest` dist-tag. The same code as 2.6.0-beta.1; only the version changes. It collects

@@ -25,6 +25,20 @@ Causes, in order of likelihood:
 **Look at:** the iframe's actual `src` in devtools, then `useAppConfig.ts` in
 `agility-cms-manager-app-react`.
 
+**If the URL does have `?appID=`: the page framing the app isn't Content Manager.**
+
+*(From the release after 2.6.0.)* The SDK sends to, and listens to, Content Manager's
+origins only. Framed by anything else, it sends nothing and logs once:
+
+```
+@agility/app-sdk: this page isn't framed by Agility Content Manager, so the SDK is sending nothing. If Content Manager is running on another origin, allow it with setAllowedHostOrigins().
+```
+
+That is expected for a test harness or any page of your own that embeds the app. If the
+framing page really is Content Manager on another origin (a preview build, a local build on
+another port), allow that origin with
+[`setAllowedHostOrigins`](api-reference.md#setallowedhostorigins) before the app mounts.
+
 ## An awaited method resolves with a string instead of an object
 
 You called an operation the current surface does not implement. The host replies with

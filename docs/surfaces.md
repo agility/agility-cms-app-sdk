@@ -732,9 +732,9 @@ if (hasPermission(user, [Permission.Manage])) {
 rule: **any** of the listed IDs, with FullControl always passing; `false` when there is no
 user.
 
-> 🔴 **For the UI only. Your server must re-verify.** `user` arrives over the same
-> unauthenticated `postMessage` channel as everything else, and the person using the app can
-> change anything in their own iframe. Use it to decide what to show. Any request your app's
+> 🔴 **For the UI only. Your server must re-verify.** `user` arrives by `postMessage`
+> in the browser like everything else, and the person using the app can change anything in
+> their own iframe. Use it to decide what to show. Any request your app's
 > own server acts on must resolve the user and their access itself, from the Management API
 > token ([`getManagementAPIToken`](api-reference.md#getmanagementapitoken)), never from
 > these values.

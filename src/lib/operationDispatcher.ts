@@ -1,9 +1,14 @@
 import { IAppEventParam } from "../types"
+import { isFromHost } from "./hostOrigins"
 import { getOperation } from "./operationAccess"
 
 export const operationDispatcher = (event: MessageEvent) => {
 
-	const { data } = event as { data: IAppEventParam<any> }
+	// only Content Manager, the page that frames the app, can answer an operation
+	if (!isFromHost(event)) return
+
+	const { data } = event as { data: IAppEventParam<any> | null }
+	if (!data || typeof data !== "object") return
 
 	const operationID = data.operationID
 	//if we don't have an operationID, then we don't need to do anything

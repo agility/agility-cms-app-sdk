@@ -7,6 +7,7 @@ import { operationDispatcher } from './lib/operationDispatcher';
 import { invokeAppMethod } from './lib/invokeAppMethod';
 import { getAppID } from './lib/getAppID';
 import { readContextUpdate } from "./lib/contextUpdate"
+import { isFromHost } from "./lib/hostOrigins"
 import { addFieldListener } from './methods/contentItem';
 import { applyAgilityTheme, initializeArg, readTheme } from "./lib/theme"
 
@@ -261,6 +262,8 @@ export const useAgilityAppSDK = (options: IAgilityAppSDKOptions = {}): AgilityAd
 		// A section panel stays mounted while the user navigates beside it; the host posts the open
 		// item as `contextUpdated` instead of reloading it.
 		const onContextUpdated = (event: MessageEvent) => {
+			// only from Content Manager, the page that frames the app
+			if (!isFromHost(event)) return
 			const update = readContextUpdate(event, appID, window.parent)
 			if (!update) return
 			if ("item" in update) setItem(update.item ?? null)

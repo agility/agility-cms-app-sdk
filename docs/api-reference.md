@@ -504,7 +504,7 @@ Manager App sends it.
 
 > 🔴 **For the UI only.** Use `user` and `hasPermission` to show or hide things. Your app's
 > own server must re-verify every request from the Management API token, never from these
-> values: they cross an unauthenticated `postMessage` channel, and the user can change
+> values: they arrive by `postMessage` in the browser, and the user can change
 > anything in their own iframe.
 
 ### `IUser`
@@ -592,10 +592,43 @@ configMethods.persistData({
 Both operations are **core — available on every surface.** The SDK holds no credentials of
 its own; the host mints these on request.
 
-> ⚠️ Both credentials cross the iframe boundary over an unauthenticated `postMessage`
-> channel. Fetch them per operation rather than caching them, and keep your app's own
-> secrets on your server rather than in the iframe. See
-> [Architecture § Trust model](architecture.md#trust-model).
+> ⚠️ Both credentials cross the iframe boundary by `postMessage`. The SDK asks for them
+> from Content Manager only, and accepts the answer from Content Manager only
+> (see [`setAllowedHostOrigins`](#setallowedhostorigins)). Fetch them per operation rather
+> than caching them, and keep your app's own secrets on your server rather than in the
+> iframe. See [Architecture § Trust model](architecture.md#trust-model).
+
+### `setAllowedHostOrigins`
+
+```ts
+setAllowedHostOrigins(origins: string[]): void
+```
+
+**New in the release after 2.6.0.** Not an operation: nothing is sent to the host.
+
+The SDK sends messages only to, and accepts messages only from, the page that frames the app,
+and only when that page is on one of Content Manager's origins: `https://app.agilitycms.com`
+and Agility's own pre-release builds (`https://app-uat.agilitycms.com`,
+`https://app-qa.publishwithagility.com`, `https://app-local.publishwithagility.com:5680`). A
+page on the app's own origin is accepted too. Most apps never call this function.
+
+Call it when Content Manager runs on another origin, such as a preview build or a local
+build on a different port:
+
+```ts
+import { setAllowedHostOrigins } from "@agility/app-sdk"
+
+setAllowedHostOrigins(["https://manager-preview.example.com", "http://localhost:5680"])
+```
+
+- Call it once, at module scope in the file that uses the hook, so it runs before the app
+  mounts. A message sent before the call isn't re-sent.
+- Each entry is a full origin (scheme, host and port). A path is dropped; anything that
+  isn't an `http(s)` URL, `"*"` included, is ignored with a console warning.
+- Each call replaces the list from the call before. The built-in origins can't be removed.
+- Pass a fixed list from your own code or build configuration. Never fill it from the query
+  string, `document.referrer` or a message: whoever controls those would choose who your app
+  talks to.
 
 ### `getManagementAPIToken`
 
