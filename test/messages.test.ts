@@ -4,24 +4,31 @@ import { navigate } from "../src/methods/navigate"
 import { resolveEmbed } from "../src/methods/resolveEmbed"
 import { setTitle } from "../src/methods/setTitle"
 import { getOperation } from "../src/lib/operationAccess"
+import { resetHostOrigins } from "../src/lib/hostOrigins"
 
 // The SDK only talks to its host through window.parent.postMessage, so these tests stand in a
-// minimal window and check the exact messages the Manager App receives.
+// minimal window, framed by the Manager App, and check the exact messages the Manager App receives.
 const postMessage = vi.fn()
+const MANAGER_APP = "https://app.agilitycms.com"
 
 function stubWindow(search: string) {
-	vi.stubGlobal("window", { location: { search }, parent: { postMessage } })
+	vi.stubGlobal("window", {
+		location: { search, origin: "https://my-app.example", ancestorOrigins: [MANAGER_APP] },
+		parent: { postMessage }
+	})
 }
 
 const lastMessage = () => {
 	expect(postMessage).toHaveBeenCalled()
 	const [message, targetOrigin] = postMessage.mock.calls[postMessage.mock.calls.length - 1]
-	expect(targetOrigin).toBe("*")
+	// addressed to the Manager App, never to "*"
+	expect(targetOrigin).toBe(MANAGER_APP)
 	return message
 }
 
 beforeEach(() => {
 	postMessage.mockReset()
+	resetHostOrigins()
 	stubWindow("?appID=app-1&closeModalID=dialog-1")
 })
 

@@ -27,7 +27,8 @@ const mount = async (options?: IAgilityAppSDKOptions) => {
 /** The host's message, as the Manager App posts it to the app's window. */
 const fromHost = async (data: unknown) => {
 	await act(async () => {
-		window.dispatchEvent(new MessageEvent("message", { data, source: window.parent }))
+		// jsdom has no frames: the test window is its own parent, so the host's origin is the page's own
+		window.dispatchEvent(new MessageEvent("message", { data, source: window.parent, origin: window.location.origin }))
 	})
 }
 
