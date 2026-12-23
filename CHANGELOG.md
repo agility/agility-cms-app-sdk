@@ -6,7 +6,11 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
-## 2.7.0-beta.0
+## 2.7.0-beta.1
+
+Replaces 2.7.0-beta.0. One fix on top of it: when the browser won't name the page that frames the app (it reports the
+parent as `null`), the SDK now treats the parent as not known and offers its messages to each Content Manager
+origin, as it does in Firefox. 2.7.0-beta.0 sent nothing in that case.
 
 **The SDK talks to Content Manager only.**
 
