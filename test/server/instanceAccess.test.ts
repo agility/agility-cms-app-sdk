@@ -189,6 +189,11 @@ describe("verifyInstanceAccess", () => {
 		expect(Date.now() - started).toBeLessThan(2000)
 	})
 
+	it("clamps a timeout too large for setTimeout instead of denying at once", async () => {
+		const slowish = vi.fn(() => new Promise<Response>((resolve) => setTimeout(() => resolve(new Response("{}")), 20)))
+		expect((await verifyInstanceAccess({ guid: GUID, token: TOKEN, fetch: slowish, timeoutMs: Infinity })).ok).toBe(true)
+	})
+
 	it("aborts the request it makes when the time is up", async () => {
 		let seen: AbortSignal | undefined
 		const fetchStub = vi.fn(

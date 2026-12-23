@@ -59,7 +59,10 @@ export default [
     },
     {
         input: "dist/esm/types/server/index.d.ts",
-        output: [{ file: "dist/server.d.ts", format: "esm" }],
+        output: [
+            { file: "dist/server.d.ts", format: "esm" },
+            { file: "dist/server.d.mts", format: "esm" },
+        ],
         plugins: [dts()],
         external: [/^node:/]
     },

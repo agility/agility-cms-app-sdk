@@ -720,18 +720,18 @@ safeFetch(url: string | URL, {
   signal?: AbortSignal,
   timeoutMs?: number,        // the whole request, redirects and body included; default 10000
   maxBytes?: number,         // decoded body; default 10 MiB
-  maxRedirects?: number,     // default 5; 0 refuses any redirect
+  maxRedirects?: number,     // default 5, at most 20; 0 refuses any redirect
   lookup?: (hostname) => Promise<{ address, family }[]>  // default: the system resolver
 }): Promise<Response>
 ```
 
 `fetch` for a URL your server didn't choose. Returns a standard `Response` (its `url` is the
 final URL) for any status, or throws `SafeFetchError` with a `code`: `invalid_url`,
-`unsupported_scheme`, `credentials_in_url`, `blocked_host`, `dns_failed`, `invalid_request`,
+`unsupported_scheme`, `credentials_in_url`, `blocked_host`, `blocked_port`, `dns_failed`, `invalid_request`,
 `too_many_redirects`, `too_large`, `timeout`, `aborted`, `network_error`, `invalid_response`.
 
 On every hop it allows only `http`/`https`, refuses credentials in the URL and `localhost`
-names, and refuses the host if any of its addresses isn't public (`isPublicAddress`). It
+names and the ports fetch refuses (25, 22, 6667 and others), and refuses the host if any of its addresses isn't public (`isPublicAddress`). It
 connects only to the addresses it checked. Redirects are followed one at a time: 303 (and
 301/302 after a POST) become a GET without a body, and `Authorization` and `Cookie` are
 dropped when the origin changes. A `Host` header you pass is ignored. Bodies compressed with

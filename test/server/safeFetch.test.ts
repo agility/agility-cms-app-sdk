@@ -60,6 +60,22 @@ describe("safeFetch: the URL", () => {
 		expect((await refusal(safeFetch(url, { lookup: dns({}) }))).code).toBe("invalid_url")
 	})
 
+	it.each(["http://example.com:25/", "https://example.com:6667/", "http://example.com:22/", "http://8.8.8.8:10080/"])(
+		"refuses the port fetch refuses in %s",
+		async (url) => {
+			expect((await refusal(safeFetch(url, { lookup: dns({ "example.com": PUBLIC }) }))).code).toBe("blocked_port")
+			expect(send).not.toHaveBeenCalled()
+		}
+	)
+
+	it("allows ordinary ports", async () => {
+		send.mockImplementation(async () => reply(200))
+		for (const url of ["http://example.com:8080/", "https://example.com:8443/", "http://example.com:3000/"]) {
+			await safeFetch(url, { lookup: dns({ "example.com": PUBLIC }) })
+		}
+		expect(send).toHaveBeenCalledTimes(3)
+	})
+
 	it.each(["http://user:pass@example.com/", "https://user@example.com/", "https://:pass@example.com/"])("refuses credentials in %s", async (url) => {
 		expect((await refusal(safeFetch(url, { lookup: dns({ "example.com": PUBLIC }) }))).code).toBe("credentials_in_url")
 		expect(send).not.toHaveBeenCalled()
@@ -275,6 +291,31 @@ describe("safeFetch: limits", () => {
 
 		send.mockResolvedValueOnce(reply(200, { "content-encoding": "gzip" }, gzipSync(Buffer.alloc(1024 * 1024))))
 		expect((await refusal(safeFetch("https://example.com/", { lookup, maxBytes: 1000 }))).code).toBe("too_large")
+	})
+
+	it("caps compressed input that decodes to nothing", async () => {
+		// A gzip header with FNAME set and a file name that never ends: zlib eats it and emits nothing.
+		const header = Buffer.from([0x1f, 0x8b, 0x08, 0x08, 0, 0, 0, 0, 0, 0x03])
+		send.mockResolvedValueOnce(reply(200, { "content-encoding": "gzip" }, Buffer.concat([header, Buffer.alloc(200000, 0x61)])))
+		expect((await refusal(safeFetch("https://example.com/", { lookup, maxBytes: 1000 }))).code).toBe("too_large")
+	})
+
+	it("clamps a timeout too large for setTimeout instead of firing at once", async () => {
+		send.mockResolvedValueOnce(reply(200, {}, "ok"))
+		expect((await safeFetch("https://example.com/", { lookup, timeoutMs: Infinity })).status).toBe(200)
+		send.mockResolvedValueOnce(reply(200, {}, "ok"))
+		expect((await safeFetch("https://example.com/", { lookup, timeoutMs: 3e9 })).status).toBe(200)
+	})
+
+	it("caps maxRedirects at 20", async () => {
+		send.mockImplementation(async () => reply(302, { location: "/again" }))
+		expect((await refusal(safeFetch("https://example.com/", { lookup, maxRedirects: Infinity }))).code).toBe("too_many_redirects")
+		expect(send).toHaveBeenCalledTimes(21)
+	})
+
+	it("accepts null as init", async () => {
+		send.mockResolvedValueOnce(reply(200, {}, "ok"))
+		await expect(safeFetch("http://8.8.8.8/", null)).resolves.toBeInstanceOf(Response)
 	})
 
 	it("times out a request that never answers", async () => {

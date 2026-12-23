@@ -122,7 +122,8 @@ export async function verifyInstanceAccess(options: VerifyInstanceAccessOptions)
 		const fetchImpl = options.fetch || (typeof fetch === "function" ? fetch : undefined)
 		if (!fetchImpl) return deny(502, "The instance could not be checked.")
 
-		const timeoutMs = typeof options.timeoutMs === "number" && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
+		const timeoutMs =
+			typeof options.timeoutMs === "number" && options.timeoutMs > 0 ? Math.min(options.timeoutMs, 2147483647) : DEFAULT_TIMEOUT_MS
 		const controller = new AbortController()
 		const timer = setTimeout(() => controller.abort(), timeoutMs)
 		const onAbort = () => controller.abort()

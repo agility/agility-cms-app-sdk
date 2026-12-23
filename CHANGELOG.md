@@ -21,7 +21,7 @@ its exports and its bundle are unchanged.
   `accessDeniedResponse(denied)` read `Authorization: Bearer` and `X-Agility-Guid` and answer with
   the right status. `managementApiHostForGuid(guid)` is exported too.
 - **`safeFetch(url, init)`** fetches a URL a caller supplied: http(s) only, no credentials in the
-  URL, no `localhost`, every resolved address must be public (`isPublicAddress`), checked again on
+  URL, no `localhost`, none of the ports fetch refuses, every resolved address must be public (`isPublicAddress`), checked again on
   every redirect, connected only to the checked addresses, with time and size caps.
 - `package.json` gains an `exports` map. The root entry resolves exactly as before (`module` for
   bundlers, `dist/cjs` for Node), and `dist/*` paths stay importable.
