@@ -1,0 +1,11 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"target": "es2019",
+		"lib": ["es2020", "dom"],
+		"jsx": "preserve",
+		"rootDir": "src",
+		"types": ["node"]
+	},
+	"include": ["src/server/**/*.ts"]
+}

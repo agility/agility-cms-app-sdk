@@ -14,6 +14,11 @@ host.
 It is a **`postMessage` wrapper and nothing else** — no HTTP client, no Agility API calls,
 no transport of its own. Every capability an app has is a message the host answers.
 
+The one exception is the separate **server entry, `@agility/app-sdk/server`** (`src/server/`),
+for an app's own backend: the instance access check and `safeFetch`. It is built separately
+(`tsconfig.server.json`, its own Rollup entry), uses only `./` files and `node:` built-ins, and
+must never be imported from the browser entry; `test/server/entryPoints.test.ts` enforces both.
+
 Read [`docs/architecture.md`](docs/architecture.md) before making any non-trivial change.
 
 ## The one rule that matters most
@@ -78,6 +83,7 @@ src/
   methods/                  one file per operation
   types/                    the wire contract
   hooks/useResizeHeight.tsx ResizeObserver → setHeight
+  server/                   @agility/app-sdk/server: verifyInstanceAccess, safeFetch (Node only)
 test/                       vitest: the messages each operation posts, hasPermission
 docs/                       see docs/README.md
 .github/workflows/

@@ -27,6 +27,7 @@ Before using any of it, read the two rules that apply to **every** method:
 - [User and permissions](#user-and-permissions) — `Permission`, `hasPermission`
 - [Configuration](#configuration) — `configMethods`
 - [Auth](#auth)
+- [Server checks](#server-checks-agilityapp-sdkserver) — `@agility/app-sdk/server`: `verifyInstanceAccess`, `safeFetch`
 
 ### Import styles
 
@@ -642,3 +643,106 @@ The instance's first **enabled** `preview` or `fetch` API key, or `null` if ther
 const key = await getAPIKey({ apiType: "fetch", fullKey: true })
 const apiKey = key?.APIKey    // "MyKey.abc123..."
 ```
+
+## Server checks (`@agility/app-sdk/server`)
+
+For your app's own server, not the iframe. Node.js runtime only (not the Edge runtime). It
+imports nothing from React or the browser entry, and the browser entry imports nothing from it.
+Why and how to use it: [Securing your app's server](security.md).
+
+```ts
+import { verifyRequestAccess, accessDeniedResponse, safeFetch } from "@agility/app-sdk/server"
+```
+
+### `verifyInstanceAccess`
+
+```ts
+verifyInstanceAccess({
+  guid: unknown,          // instance.guid, as the iframe got it
+  token: unknown,         // the Management API token, without "Bearer "
+  fetch?: typeof fetch,   // default: the global fetch
+  timeoutMs?: number,     // default 10000
+  signal?: AbortSignal
+}): Promise<
+  | { ok: true, guid: string, host: string, baseUrl: string }
+  | { ok: false, status: 400 | 401 | 403 | 502, reason: string }
+>
+```
+
+Checks the token against `GET https://<host>/api/v1/instance/<guid>/locales`, with the host
+from the guid. Never throws.
+
+| Result | When |
+|---|---|
+| `ok: true` | The Management API answered 2xx. `guid` is lower-cased; use it, and `baseUrl` for the Management SDK, from here on. |
+| `400` | Missing or malformed guid or token (no request is made). A guid is `<letters and digits>-<d, u, us2, c, e or a>`; upper case is accepted, whitespace, extra dashes and path characters are not. A token must be a single RFC 6750 bearer token. |
+| `401` | The Management API answered 401. |
+| `403` | It answered 403 or 404: the token doesn't open this instance. |
+| `502` | Timeout, network error, a redirect (never followed) or any other answer. |
+
+`reason` is a short message that is safe to return; it never contains the token.
+
+### `verifyRequestAccess` and `readAccessCredentials`
+
+```ts
+readAccessCredentials(request): { guid: string | null, token: string | null }
+verifyRequestAccess(request, { guid?, fetch?, timeoutMs?, signal? }): Promise<InstanceAccessResult>
+```
+
+`request` is a standard `Request` or a Node / Next.js Pages Router request. The token comes
+from `Authorization: Bearer <token>`, the guid from the `X-Agility-Guid` header
+(`INSTANCE_GUID_HEADER`), or from `options.guid` when your route carries it. Never from the
+query string or the body. A repeated header counts as missing.
+
+### `accessDeniedResponse`
+
+```ts
+accessDeniedResponse(denied): Response
+```
+
+`{ "error": reason }` with the result's status, `Cache-Control: private, no-store`, and
+`WWW-Authenticate: Bearer` on a 401.
+
+### `managementApiHostForGuid`
+
+```ts
+managementApiHostForGuid(guid: unknown): string | null
+```
+
+`"mgmt-ca.aglty.io"` for `"…-c"`, and so on (`MANAGEMENT_API_HOSTS`); `null` for anything
+else, never a default host. `normalizeInstanceGuid(guid)` returns the canonical guid or `null`.
+
+### `safeFetch`
+
+```ts
+safeFetch(url: string | URL, {
+  method?, headers?, body?,  // body: string | Uint8Array | ArrayBuffer | URLSearchParams
+  signal?: AbortSignal,
+  timeoutMs?: number,        // the whole request, redirects and body included; default 10000
+  maxBytes?: number,         // decoded body; default 10 MiB
+  maxRedirects?: number,     // default 5; 0 refuses any redirect
+  lookup?: (hostname) => Promise<{ address, family }[]>  // default: the system resolver
+}): Promise<Response>
+```
+
+`fetch` for a URL your server didn't choose. Returns a standard `Response` (its `url` is the
+final URL) for any status, or throws `SafeFetchError` with a `code`: `invalid_url`,
+`unsupported_scheme`, `credentials_in_url`, `blocked_host`, `dns_failed`, `invalid_request`,
+`too_many_redirects`, `too_large`, `timeout`, `aborted`, `network_error`, `invalid_response`.
+
+On every hop it allows only `http`/`https`, refuses credentials in the URL and `localhost`
+names, and refuses the host if any of its addresses isn't public (`isPublicAddress`). It
+connects only to the addresses it checked. Redirects are followed one at a time: 303 (and
+301/302 after a POST) become a GET without a body, and `Authorization` and `Cookie` are
+dropped when the origin changes. A `Host` header you pass is ignored. Bodies compressed with
+gzip, deflate or br are decoded, and `maxBytes` counts the decoded size.
+
+### `isPublicAddress`
+
+```ts
+isPublicAddress(address: string): boolean
+```
+
+True only for a public unicast IP address. IPv6 must be global unicast (`2000::/3`) outside
+Teredo, 6to4 and documentation ranges, so IPv4-mapped and NAT64 addresses are refused.
+
