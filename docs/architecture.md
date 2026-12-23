@@ -179,7 +179,8 @@ wildcard target origin, and the inbound dispatcher correlates purely on `operati
 neither side verifies `event.origin`. Treat an incoming reply as data from the page
 environment, not as an authenticated statement from Agility. Concretely: don't use a
 message payload as the sole basis for a privileged decision inside your own backend.
-Validate server-side with the Management API instead.
+Validate server-side with the Management API instead, at a host your server works out from the
+instance guid, never one the request names. [Securing your app's server](security.md) shows how.
 
 **Credentials cross this boundary.** Tokens and API keys are delivered over the same
 channel. Fetch them per operation rather than caching them, and don't relay them onward to
