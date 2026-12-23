@@ -67,15 +67,23 @@ interface IAppEventParam<T> {
 }
 ```
 
-Transport is one line — [`invokeAppMethod.ts`](../src/lib/invokeAppMethod.ts):
+Transport is one function — [`invokeAppMethod.ts`](../src/lib/invokeAppMethod.ts):
 
 ```ts
 export const invokeAppMethod = <T>(param: IAppEventParam<T>) => {
-	window.parent.postMessage(param, "*")
+	const targetOrigins = getHostTargetOrigins()
+	if (targetOrigins.length === 0) return warnNoHost()
+	targetOrigins.forEach((targetOrigin) => window.parent.postMessage(param, targetOrigin))
 }
 ```
 
-> ⚠️ **Note the unrestricted target origin.** See [Security](#trust-model) below.
+The target is Content Manager's origin, never `"*"`.
+[`hostOrigins.ts`](../src/lib/hostOrigins.ts) holds the list and works out which one frames
+the app. Where the browser says who the parent is (`location.ancestorOrigins`: Chromium and
+Safari), that is one origin, or none when the parent isn't Content Manager. Where it doesn't
+(Firefox), the message is offered to each Content Manager origin, and the browser delivers
+only the one that matches the parent; after the first reply the SDK uses that origin alone.
+See [Trust model](#trust-model) below.
 
 ## Correlation: `operationID` + an RxJS Subject registry
 
@@ -87,8 +95,9 @@ wrapper over it.
 2. It creates an `rxjs.Subject`, registers it in a module-level hash keyed by that id
    (`addOperation`), and `postMessage`s to the parent.
 3. [`operationDispatcher`](../src/lib/operationDispatcher.ts) — a single `window`
-   `"message"` listener installed by `useAgilityAppSDK` — looks the id up and pushes the
-   payload into the Subject.
+   `"message"` listener installed by `useAgilityAppSDK` — checks that the message came from
+   Content Manager (`isFromHost`: the parent window, on an allowed origin), looks the id up
+   and pushes the payload into the Subject.
 4. `getOperation` **deletes the entry as it reads it** when `autoDelete` is true (the
    default), so a request/reply operation is one-shot. Long-lived subscriptions
    (`addFieldListener`, `addSelectedItemListener`) register with `autoDelete: false`.
@@ -174,10 +183,18 @@ are core handlers available on every surface:
 
 Three properties app authors should design around:
 
-**The message channel is not an authenticated one.** `invokeAppMethod` posts with a
-wildcard target origin, and the inbound dispatcher correlates purely on `operationID` —
-neither side verifies `event.origin`. Treat an incoming reply as data from the page
-environment, not as an authenticated statement from Agility. Concretely: don't use a
+**The SDK talks to Content Manager only.** `invokeAppMethod` addresses every message to the
+origin of the page that frames the app, and only when that origin is Content Manager's. Every
+inbound listener (`operationDispatcher`, and the `contextUpdated` listener in
+`useAgilityAppSDK`) drops a message unless `event.source` is the parent window and
+`event.origin` is on the same list. So a page that isn't Content Manager can't read what the
+app sends, and neither it nor another frame on the page can answer an operation, even though
+operation ids are easy to guess. The list is in [`hostOrigins.ts`](../src/lib/hostOrigins.ts);
+[`setAllowedHostOrigins`](api-reference.md#setallowedhostorigins) adds to it. *(New in the
+release after 2.6.0.)*
+
+**That doesn't make a message a credential.** The check is on this package's side of the
+channel, in the browser, where the person using the app can change anything. Don't use a
 message payload as the sole basis for a privileged decision inside your own backend.
 Validate server-side with the Management API instead, at a host your server works out from the
 instance guid, never one the request names. [Securing your app's server](security.md) shows how.
@@ -190,10 +207,6 @@ anything that doesn't need them.
 holds in the browser is reachable by whoever controls the surrounding page. Keep app
 secrets — third-party client secrets in particular — on your own server, and have the
 iframe call your backend.
-
-> Improving this — pinning the target origin on the way out and checking `event.origin` on
-> the way in — is a contained change to this package and the host, and is worth doing. It
-> has not been made yet, so the properties above are what you have today.
 
 One exception runs on entirely different rules: an RTE toolbar button's
 `editorComponentUrl` script executes **same-origin with the Manager App**, not inside the

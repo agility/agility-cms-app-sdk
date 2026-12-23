@@ -98,7 +98,8 @@ sides talk over `postMessage`; this SDK is the client end of that conversation.
 Three consequences worth knowing up front:
 
 1. **Nothing works outside the iframe.** Every method needs the `?appID=` that Agility puts
-   on the URL. Opened directly in a browser tab, the SDK stays inert by design.
+   on the URL. Opened directly in a browser tab, the SDK stays inert by design. It also
+   talks to Content Manager only: see [Host origins](#host-origins).
 2. **Each surface is a route.** A custom field named `product` must be served at
    `/fields/product`; a modal named `picker` at `/modals/picker`. See the
    [route table](docs/surfaces.md#surface--iframe-route).
@@ -179,6 +180,30 @@ To handle it yourself, call `useAgilityAppSDK({ applyTheme: false })` and use `t
 Until the Manager App sends a theme (an older Manager App, or the app opened outside Agility), the hook leaves those
 attributes alone, so an app's own `data-theme` or dark mode keeps working. The attributes stay when the hook
 unmounts. An app on an older SDK stays light: in dark mode the Manager App shows it in a light card.
+
+## Host origins
+
+The SDK talks only to the page that frames your app, and only when that page is Agility
+Content Manager (`https://app.agilitycms.com`, or one of Agility's own pre-release builds).
+Every message it sends is addressed to that origin, and it ignores any message that doesn't
+come from that window and origin. Framed by any other page, it sends nothing and logs one
+console warning.
+
+You don't configure anything for this. Developing your app on `localhost` inside
+`app.agilitycms.com` works as before: it's the origin of the page doing the framing that
+counts, not your app's.
+
+If Content Manager itself runs on another origin (a preview build, or a local build on a
+different port), allow that origin once, before your app mounts:
+
+```ts
+import { setAllowedHostOrigins } from "@agility/app-sdk"
+
+setAllowedHostOrigins(["https://manager-preview.example.com"])
+```
+
+Pass a fixed list from your own code. Don't build it from the URL or from anything else a
+visitor controls. See the [API reference](docs/api-reference.md#setallowedhostorigins).
 
 ## Documentation
 

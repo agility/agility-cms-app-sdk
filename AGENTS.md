@@ -69,7 +69,8 @@ src/
   useAgilityAppSDK.ts       THE hook — bootstraps an app, returns its context
   useAgilityPreInstall.ts   the install-screen variant
   lib/
-    invokeAppMethod.ts      window.parent.postMessage(param, "*")
+    invokeAppMethod.ts      window.parent.postMessage(param, <Content Manager's origin>)
+    hostOrigins.ts          the allowed Content Manager origins; isFromHost(event)
     operationAccess.ts      operationID → RxJS Subject registry
     operationDispatcher.ts  the single window "message" listener
     getAppID.ts             reads ?appID= from the query string
@@ -130,7 +131,12 @@ than inventing a fourth.
 > natural reply is a boolean, a count, or an empty string cannot be added without changing
 > that line** — a falsy `arg` silently becomes the error.
 
-> 🔴 **`postMessage(param, "*")` sets no target origin, and nothing checks
-> `event.origin` inbound.** Management API tokens and API keys cross this boundary. Do not
-> widen what flows through it without raising the security question, and do not describe
-> this SDK as a security boundary.
+> 🔴 **Every message goes to, and comes from, Content Manager only.** Management API tokens
+> and API keys cross this boundary. `invokeAppMethod` is the only place that posts, and it
+> addresses Content Manager's origin, never `"*"`. Every `message` listener starts with
+> `isFromHost(event)` (the parent window, on an allowed origin). A new listener needs the
+> same first line, and a new `postMessage` goes through `invokeAppMethod`. The origin list in
+> `src/lib/hostOrigins.ts` must stay the same as the one in `@agility/web-studio-sdk`
+> (`src/util/allowedOrigins.ts`): change both together. This is the browser's half only, so
+> still don't describe this SDK as a security boundary: an app's server verifies for itself
+> ([docs/security.md](docs/security.md)).
