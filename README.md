@@ -187,6 +187,7 @@ unmounts. An app on an older SDK stays light: in dark mode the Manager App shows
 | [**Surfaces**](docs/surfaces.md) | Every surface, its route, its context, and the operation availability matrix |
 | [**API Reference**](docs/api-reference.md) | Every hook, method and type |
 | [**Architecture**](docs/architecture.md) | The protocol, the correlation mechanism, and the trust model |
+| [**Security**](docs/security.md) | What your app's own server must check: instance access, outside URLs, OAuth, secrets |
 | [**Troubleshooting**](docs/troubleshooting.md) | Symptom-first fixes for the failure modes apps actually hit |
 | [**Contributing**](CONTRIBUTING.md) | Adding an operation, and the release process |
 

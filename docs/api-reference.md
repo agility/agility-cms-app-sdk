@@ -618,6 +618,11 @@ const client = new ApiClient(options)
 
 Tokens are short-lived — fetch one per operation rather than caching it.
 
+> 🔴 **If you send this token to your own server,** the server must check that it opens the
+> instance it names, at a Management API host the server derives from the guid. A valid token
+> alone doesn't mean the caller has access to that instance. See
+> [Securing your app's server](security.md).
+
 ### `getAPIKey`
 
 ```ts

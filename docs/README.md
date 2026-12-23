@@ -10,6 +10,7 @@ Reference documentation for [`@agility/app-sdk`](../README.md). Start with the
 | [**Surfaces**](surfaces.md) | You are deciding what your app should be, wiring up a route, or wondering why a method does nothing. Contains the **operation availability matrix** — the fastest fix for the most common app bug. |
 | [**API Reference**](api-reference.md) | You need the exact signature, return type and surface support for a hook or method. |
 | [**Architecture**](architecture.md) | You want to know how the protocol actually works, are adding an operation, or are debugging something the other guides don't cover. |
+| [**Security**](security.md) | Your app has its own server. What it must check before it trusts a request. |
 | [**Troubleshooting**](troubleshooting.md) | Something is broken. Organised by symptom. |
 
 ## Fast answers
@@ -20,6 +21,7 @@ Reference documentation for [`@agility/app-sdk`](../README.md). Start with the
 | Does this method work on my surface? | [Availability matrix](surfaces.md#operation-availability-matrix) |
 | What arrives in `useAgilityAppSDK()`? | [Hooks](api-reference.md#hooks) |
 | How do I get a Management API token? | [Auth](api-reference.md#auth) |
+| How does my server check who is calling? | [Securing your app's server](security.md#check-every-request-that-acts-on-an-instance) |
 | How do I declare my app's capabilities? | [The app manifest](surfaces.md#declaring-surfaces-the-app-manifest) |
 | How do I add an RTE toolbar button? | [The `rteToolbar` surface](surfaces.md#the-rtetoolbar-surface) |
 | How do I give my app its own section or stack items? | [Sections](surfaces.md#the-sections-surface) and [Items](surfaces.md#the-items-surface) |
