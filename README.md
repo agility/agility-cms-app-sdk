@@ -180,6 +180,19 @@ Until the Manager App sends a theme (an older Manager App, or the app opened out
 attributes alone, so an app's own `data-theme` or dark mode keeps working. The attributes stay when the hook
 unmounts. An app on an older SDK stays light: in dark mode the Manager App shows it in a light card.
 
+## Documentation
+
+| Guide | What's in it |
+|---|---|
+| [**Surfaces**](docs/surfaces.md) | Every surface, its route, its context, and the operation availability matrix |
+| [**API Reference**](docs/api-reference.md) | Every hook, method and type |
+| [**Architecture**](docs/architecture.md) | The protocol, the correlation mechanism, and the trust model |
+| [**Security**](docs/security.md) | What your app's own server must check: instance access, outside URLs, OAuth, secrets |
+| [**Troubleshooting**](docs/troubleshooting.md) | Symptom-first fixes for the failure modes apps actually hit |
+| [**Contributing**](CONTRIBUTING.md) | Adding an operation, and the release process |
+
+Official product docs: [agilitycms.com/docs/apps](https://agilitycms.com/docs/apps)
+
 ## Your app's server
 
 If your app has its own server, every route that acts on an instance must check that the
@@ -203,19 +216,6 @@ When the server fetches a URL a caller gave it, use `safeFetch` from the same en
 `fetch`: it refuses private and internal addresses on every redirect. See
 [Securing your app's server](docs/security.md) and the
 [server API reference](docs/api-reference.md#server-checks-agilityapp-sdkserver).
-
-## Documentation
-
-| Guide | What's in it |
-|---|---|
-| [**Surfaces**](docs/surfaces.md) | Every surface, its route, its context, and the operation availability matrix |
-| [**API Reference**](docs/api-reference.md) | Every hook, method and type |
-| [**Architecture**](docs/architecture.md) | The protocol, the correlation mechanism, and the trust model |
-| [**Security**](docs/security.md) | What your app's own server must check: instance access, outside URLs, OAuth, secrets |
-| [**Troubleshooting**](docs/troubleshooting.md) | Symptom-first fixes for the failure modes apps actually hit |
-| [**Contributing**](CONTRIBUTING.md) | Adding an operation, and the release process |
-
-Official product docs: [agilitycms.com/docs/apps](https://agilitycms.com/docs/apps)
 
 ## Example apps
 
