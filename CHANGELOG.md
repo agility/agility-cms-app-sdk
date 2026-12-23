@@ -6,9 +6,9 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
-## Unreleased
+## 2.7.0-beta.0
 
-**The SDK talks to Content Manager only.** No version yet; this section takes the next version's number at release.
+**The SDK talks to Content Manager only.**
 
 - Every message is addressed to the origin of the page that frames the app, and only when that origin is Content
   Manager's (`https://app.agilitycms.com`, or one of Agility's pre-release builds).
