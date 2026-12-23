@@ -92,6 +92,26 @@ describe("sending", () => {
 		expect(targets()).toEqual(BUILT_IN)
 	})
 
+	it("treats a parent the browser won't name as not known, and offers the message to each Manager App origin", () => {
+		for (const unnamed of ["null", ""]) {
+			postMessage.mockReset()
+			resetHostOrigins()
+			frameApp(unnamed)
+			setHeight({ height: 120 })
+			expect(targets()).toEqual(BUILT_IN)
+			expect(warn).not.toHaveBeenCalled()
+		}
+	})
+
+	it("still accepts only an allowed origin from a parent the browser won't name", () => {
+		frameApp("null")
+		expect(isFromHost(message({}, OTHER_SITE))).toBe(false)
+		expect(isFromHost(message({}, "null"))).toBe(false)
+		expect(isFromHost(message({}, MANAGER_APP))).toBe(true)
+		setHeight({ height: 240 })
+		expect(targets()).toEqual([MANAGER_APP])
+	})
+
 	it("then sends to the one origin the Manager App answered from", () => {
 		frameApp(undefined)
 		setHeight({ height: 120 })

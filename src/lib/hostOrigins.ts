@@ -109,9 +109,14 @@ const getParentOriginIfKnown = (): string | null | undefined => {
 		// the parent is on another origin
 	}
 
-	// Chromium and Safari say who the parent is; Firefox doesn't
+	// Chromium and Safari say who the parent is; Firefox doesn't.  They also answer "null" when
+	// they won't name it (the frame has referrerpolicy="no-referrer", or the parent has no
+	// origin of its own).  That is "not known", the same as Firefox, and not "another site".
 	const ancestors = window.location?.ancestorOrigins
-	if (ancestors && ancestors.length > 0) return ancestors[0]
+	if (ancestors && ancestors.length > 0) {
+		const parentOrigin = ancestors[0]
+		if (typeof parentOrigin === "string" && parentOrigin !== "" && parentOrigin !== "null") return parentOrigin
+	}
 
 	return undefined
 }
