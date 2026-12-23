@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "main": "../dist/cjs/server.js",
+  "module": "../dist/esm/server.mjs",
+  "types": "../dist/server.d.ts"
+}

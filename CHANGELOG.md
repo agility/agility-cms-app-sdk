@@ -6,6 +6,27 @@ This project follows [semantic versioning](https://semver.org/). Because the SDK
 are a public contract shared with the Agility Manager App, changes are additive — fields
 are added, never renamed or removed.
 
+## Unreleased
+
+**A server-side instance access check for apps** (PROD-3755). Additive only: the browser entry,
+its exports and its bundle are unchanged.
+
+- **New entry point, `@agility/app-sdk/server`**, for an app's own server (Node.js runtime). It
+  imports nothing from React or the browser entry, and the browser entry imports nothing from it.
+- **`verifyInstanceAccess({ guid, token })`** checks that the token opens the instance, at the
+  Management API host derived from the guid's suffix (`-d`, `-u`, `-us2`, `-c`, `-e`, `-a`; any
+  other suffix is refused). Answers `{ ok: true, guid, host, baseUrl }` or
+  `{ ok: false, status: 400 | 401 | 403 | 502, reason }`; never throws, fails closed, follows no
+  redirects. `verifyRequestAccess(request)`, `readAccessCredentials(request)` and
+  `accessDeniedResponse(denied)` read `Authorization: Bearer` and `X-Agility-Guid` and answer with
+  the right status. `managementApiHostForGuid(guid)` is exported too.
+- **`safeFetch(url, init)`** fetches a URL a caller supplied: http(s) only, no credentials in the
+  URL, no `localhost`, none of the ports fetch refuses, every resolved address must be public (`isPublicAddress`), checked again on
+  every redirect, connected only to the checked addresses, with time and size caps.
+- `package.json` gains an `exports` map. The root entry resolves exactly as before (`module` for
+  bundlers, `dist/cjs` for Node), and `dist/*` paths stay importable.
+- The [security guide](docs/security.md) now uses these functions.
+
 ## 2.6.0
 
 Stable release, on the `latest` dist-tag. The same code as 2.6.0-beta.1; only the version changes. It collects

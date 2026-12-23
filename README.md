@@ -193,6 +193,30 @@ unmounts. An app on an older SDK stays light: in dark mode the Manager App shows
 
 Official product docs: [agilitycms.com/docs/apps](https://agilitycms.com/docs/apps)
 
+## Your app's server
+
+If your app has its own server, every route that acts on an instance must check that the
+caller's token really opens that instance. `@agility/app-sdk/server` does it, with the
+Management API host worked out from the guid, never from the request:
+
+```ts
+// app/api/report/route.ts (Next.js, Node.js runtime)
+import { verifyRequestAccess, accessDeniedResponse } from "@agility/app-sdk/server"
+
+export async function GET(request: Request) {
+	// The iframe sends Authorization: Bearer <getManagementAPIToken()> and X-Agility-Guid: <instance.guid>
+	const access = await verifyRequestAccess(request)
+	if (!access.ok) return accessDeniedResponse(access)
+	// Use access.guid and access.baseUrl from here on.
+	return Response.json({ guid: access.guid })
+}
+```
+
+When the server fetches a URL a caller gave it, use `safeFetch` from the same entry instead of
+`fetch`: it refuses private and internal addresses on every redirect. See
+[Securing your app's server](docs/security.md) and the
+[server API reference](docs/api-reference.md#server-checks-agilityapp-sdkserver).
+
 ## Example apps
 
 The best way to learn the SDK is to read a working app:

@@ -10,47 +10,66 @@ Your iframe sends the token from
 [`getManagementAPIToken()`](api-reference.md#getmanagementapitoken) and the instance guid.
 Before your server reads or writes anything for that instance:
 
-1. **Work out the Management API host yourself.** Derive it from the guid, as
-   [`@agility/management-sdk`](https://github.com/agility/agility-cms-management-sdk-typescript)
-   does, or pick it from a fixed list. Never take the host from the request: whoever chooses
-   the host chooses the answer to "is this caller allowed?". The same goes for the SDK's
-   `options.baseUrl`.
+1. **Work out the Management API host yourself, from the guid.** The suffix names the
+   region: `-d` dev, `-u` US, `-us2` US 2, `-c` Canada, `-e` Europe, `-a` Australia. Refuse
+   anything else. Never take the host from the request: whoever chooses the host chooses the
+   answer to "is this caller allowed?". The same goes for the Management SDK's `options.baseUrl`.
 2. **Check that the token opens this instance.** A valid token only proves the caller has an
    Agility account. Instance guids aren't secret, so call an endpoint scoped to the instance.
 3. **Use only the checked values from then on**, including in storage keys.
 
+`@agility/app-sdk/server` does all three. Send the token as `Authorization: Bearer <token>`
+and the guid as `X-Agility-Guid` from the iframe:
+
 ```ts
-// Server only.
-const DEFAULT_HOST = "https://mgmt.aglty.io"
-const REGIONAL_HOSTS = new Map([
-	["us2", "https://mgmt-usa2.aglty.io"],
-	["c", "https://mgmt-ca.aglty.io"],
-	["e", "https://mgmt-eu.aglty.io"],
-	["a", "https://mgmt-aus.aglty.io"]
-])
+// In the iframe
+const token = await getManagementAPIToken()
+await fetch("/api/report", {
+	headers: { Authorization: `Bearer ${token}`, "X-Agility-Guid": instance.guid }
+})
+```
 
-export async function verifyInstance(token: unknown, guid: unknown) {
-	if (typeof token !== "string" || !token) throw new Error("Missing token")
-	if (typeof guid !== "string" || !/^[a-z0-9-]{4,40}$/i.test(guid)) throw new Error("Invalid guid")
+Then check them first in every route:
 
-	const instance = guid.toLowerCase()
-	// The part after the dash is the region: "1a2b3c4d-c" is in Canada.
-	const host = REGIONAL_HOSTS.get(instance.split("-")[1]) ?? DEFAULT_HOST
+```ts
+// app/api/report/route.ts (Next.js App Router, Node.js runtime)
+import { verifyRequestAccess, accessDeniedResponse } from "@agility/app-sdk/server"
 
-	const res = await fetch(`${host}/api/v1/instance/${instance}/locales`, {
-		headers: { Authorization: `Bearer ${token}` },
-		redirect: "error",
-		cache: "no-store"
-	})
-	if (!res.ok) throw new Error("The token does not open this instance")
+export async function GET(request: Request) {
+	const access = await verifyRequestAccess(request)
+	if (!access.ok) return accessDeniedResponse(access) // 400, 401, 403 or 502
 
-	return { host, token, guid: instance }
+	// From here on use access.guid and access.baseUrl, never the raw request values.
+	return Response.json({ guid: access.guid }, { headers: { "Cache-Control": "private, no-store" } })
 }
 ```
 
-Call it first in every route, and answer 401 or 403 when it throws. It proves access to the
-instance, not a role. If an action is for admins only, check the user's permissions on the
-server too; [`hasPermission`](api-reference.md#haspermission) in the iframe is for the UI only.
+In the Pages Router, or when the guid is in your route's path, call `verifyInstanceAccess`
+yourself:
+
+```ts
+// pages/api/[guid]/report.ts
+import type { NextApiRequest, NextApiResponse } from "next"
+import { readAccessCredentials, verifyInstanceAccess } from "@agility/app-sdk/server"
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+	const { token } = readAccessCredentials(req)
+	const access = await verifyInstanceAccess({ guid: req.query.guid, token })
+	if (!access.ok) return res.status(access.status).json({ error: access.reason })
+	// ...
+}
+```
+
+`verifyInstanceAccess` asks `GET https://<host>/api/v1/instance/<guid>/locales` with the token,
+where the host comes only from the guid. Only a 2xx answer grants access. It never throws and
+fails closed: a malformed guid or token is a 400 before any request, a 401 or 403 from the
+Management API passes through (a 404 counts as 403), and a timeout, network error, redirect or
+any other answer is a 502. It follows no redirects, caches nothing and logs nothing. See the
+[server API reference](api-reference.md#server-checks-agilityapp-sdkserver).
+
+It proves access to the instance, not a role. If an action is for admins only, check the user's
+permissions on the server too; [`hasPermission`](api-reference.md#haspermission) in the iframe is
+for the UI only.
 
 When a route takes a record ID, also check that the record belongs to the verified guid.
 
@@ -63,13 +82,28 @@ or act as an open proxy.
 - Verify the caller first.
 - If the service has known hosts, allow only those. Match the whole host name, or a suffix
   that starts with a dot. This includes a region or account name you put into a host name.
-- Otherwise allow only `http` and `https`, resolve the name, and refuse private, loopback,
-  link-local and other reserved addresses, in IPv4 and IPv6.
-- Follow redirects yourself (`redirect: "manual"`) and repeat the check on **every** hop.
-- Limit time, size and content type, and return a generic error rather than the upstream one.
+- Otherwise use `safeFetch` from `@agility/app-sdk/server` instead of `fetch`. It allows only
+  `http` and `https` with no credentials in the URL, refuses `localhost` names, resolves the
+  host and refuses it if **any** address is private, loopback, link-local (cloud metadata),
+  shared or reserved, in IPv4 and IPv6 (IPv4-mapped and NAT64 forms included). It follows
+  redirects itself and repeats the whole check on every hop, connects only to the addresses
+  it checked (so a DNS answer that changes in between can't move it), and caps time and size.
+- Limit content type yourself, and return a generic error rather than the upstream one.
 
-A DNS answer can change between your check and the request. If your server can reach a private
-network, connect to the address you checked, or block private ranges at the network level.
+```ts
+import { safeFetch, SafeFetchError } from "@agility/app-sdk/server"
+
+try {
+	const response = await safeFetch(previewUrl, { timeoutMs: 8000, maxBytes: 2 * 1024 * 1024 })
+	// response.url is the final URL, after redirects
+} catch (error) {
+	if (error instanceof SafeFetchError) return Response.json({ error: "That URL can't be loaded." }, { status: 400 })
+	throw error
+}
+```
+
+`safeFetch` refuses local addresses in development too. If your server can also reach a private
+network through a proxy, block private ranges at the network level as well.
 
 ## OAuth
 
@@ -96,10 +130,10 @@ network, connect to the address you checked, or block private ranges at the netw
 
 ## Checklist
 
-- [ ] Every route that touches an instance verifies the token against the guid first
+- [ ] Every route that touches an instance verifies the token against the guid first (`verifyInstanceAccess`)
 - [ ] No Management API host, or `baseUrl`, comes from a request
 - [ ] Records are checked against the verified guid
-- [ ] Every fetch of an outside URL is checked, on every redirect
+- [ ] Every fetch of an outside URL is checked, on every redirect (`safeFetch`)
 - [ ] OAuth redirects are on an exact list, and `state` is tied to the browser
 - [ ] No secrets in URLs, logs or source
 - [ ] No server-held key is usable without the instance check

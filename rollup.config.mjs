@@ -36,5 +36,35 @@ export default [
         plugins: [dts()],
         external: ["react", "react-dom"]
     },
+    // @agility/app-sdk/server: Node.js only, nothing from React or the browser entry.
+    {
+        input: "src/server/index.ts",
+        output: [
+            {
+                file: "dist/cjs/server.js",
+                format: "cjs",
+                sourcemap: true,
+            },
+            {
+                file: "dist/esm/server.mjs",
+                format: "esm",
+                sourcemap: true,
+            },
+        ],
+        plugins: [
+            typescript({ tsconfig: "./tsconfig.server.json" }),
+            terser({ compress: true }),
+        ],
+        external: [/^node:/]
+    },
+    {
+        input: "dist/esm/types/server/index.d.ts",
+        output: [
+            { file: "dist/server.d.ts", format: "esm" },
+            { file: "dist/server.d.mts", format: "esm" },
+        ],
+        plugins: [dts()],
+        external: [/^node:/]
+    },
 ]
 
